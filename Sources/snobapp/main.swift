@@ -241,6 +241,16 @@ if CommandLine.arguments.contains("--selftest") {
             print("  \(allMiddle ? "✓" : "✗") 2 clics à 3 doigts enchaînés → 2 clics du milieu")
         }
 
+        // Blocage du clavier (v9.2) : touches et modificateurs bloqués, boutons de souris non.
+        do {
+            let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)!
+            let m = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left)!
+            let ok = KeyboardLock.shouldBlock(type: .keyDown, event: e) && KeyboardLock.shouldBlock(type: .flagsChanged, event: e)
+                && !KeyboardLock.shouldBlock(type: .leftMouseDown, event: m) && !KeyboardLock.isOn
+            if !ok { failures += 1 }
+            print("  \(ok ? "✓" : "✗") blocage du clavier : touches bloquées, souris libre, désactivé au lancement")
+        }
+
         // Vitesse : un cran de 10 px à 2× → 20 px, à 0,5× → 5 px (accélération 100 %, sans inversion).
         for (speed, expected) in [(2.0, 20.0), (0.5, 5.0), (1.0, 10.0)] {
             var snap = Settings.shared.snapshot

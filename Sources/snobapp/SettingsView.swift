@@ -22,6 +22,7 @@ struct SettingsView: View {
     @AppStorage(Key.dischargeMode) private var dischargeMode = false
     @AppStorage(Key.mouseTrailEnabled) private var mouseTrailEnabled = false
     @AppStorage(Key.mouseTrailColor) private var mouseTrailColor = "#FF3B30FF"
+    @AppStorage(Key.keyboardLockMinutes) private var keyboardLockMinutes = 15
 
     // Les Command Line Tools n'embarquent pas le plugin de macros SwiftUI (@State) :
     // l'état local passe par un ObservableObject.
@@ -238,6 +239,12 @@ struct SettingsView: View {
                     get: { model.launchAtLogin },
                     set: { LoginItem.set($0); model.launchAtLogin = LoginItem.isEnabled }
                 ))
+            }
+            Section("Blocage du clavier") {
+                Stepper("Débloquer automatiquement après \(keyboardLockMinutes) min",
+                        value: $keyboardLockMinutes, in: 1...240)
+                Text("Le blocage se coche dans le menu et bloque toutes les touches, y compris volume et luminosité. Il se désactive aussi à chaque redémarrage de snobapp.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Tracé de la souris") {
                 Toggle("Afficher un tracé derrière le pointeur", isOn: $mouseTrailEnabled)

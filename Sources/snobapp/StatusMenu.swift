@@ -68,6 +68,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(toggle("Empêcher la veille (caffeinate)", s.keepAwake, Key.keepAwake))
+        let lock = action(KeyboardLock.isOn ? "Bloquer le clavier (\(KeyboardLock.minutesLeft) min restantes)"
+                                            : "Bloquer le clavier", #selector(toggleKeyboardLock))
+        lock.state = KeyboardLock.isOn ? .on : .off
+        menu.addItem(lock)
         menu.addItem(toggle("Tracé de la souris", s.mouseTrailEnabled, Key.mouseTrailEnabled))
         let newFile = action("« Nouveau fichier » dans le Finder", #selector(toggleNewFile))
         newFile.state = NewFile.isEnabled ? .on : .off
@@ -166,6 +170,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         BatteryController.shared.evaluateModes()
     }
 
+    @objc private func toggleKeyboardLock() { KeyboardLock.set(!KeyboardLock.isOn) }
     @objc private func toggleLogin() { LoginItem.set(!LoginItem.isEnabled) }
     @objc private func toggleNewFile() { NewFile.setEnabled(!NewFile.isEnabled) }
     @objc private func openAccessibility() { Accessibility.prompt(); Accessibility.openSettings() }

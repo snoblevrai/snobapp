@@ -23,6 +23,7 @@ enum Key {
     static let fullChargeMode = "fullChargeMode"            // v7.5
     static let keepAwake = "keepAwake"                      // v7.6
     static let mouseTrailEnabled = "mouseTrailEnabled"      // v8
+    static let keyboardLockMinutes = "keyboardLockMinutes"  // v9.2
     static let mouseTrailColor = "mouseTrailColor"          // v8 : « #RRGGBBAA »
     static let didImportV3Settings = "didImportV3Settings"
     // v5
@@ -83,6 +84,7 @@ final class Settings {
         Key.fullChargeMode: false,
         Key.keepAwake: false,
         Key.mouseTrailEnabled: false,
+        Key.keyboardLockMinutes: 15,
         Key.mouseTrailColor: "#FF3B30FF",
         Key.smoothScrollEnabled: true,
         Key.smoothness: 0.4,
