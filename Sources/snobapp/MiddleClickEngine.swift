@@ -154,8 +154,9 @@ final class MiddleClickEngine {
 
         switch type {
         case .leftMouseDown, .rightMouseDown:
+            // threeDown n'est recalculé qu'aux changements du nombre de doigts : ne pas le remettre
+            // à false ici, sinon un 2ᵉ clic les doigts toujours posés redevient un clic droit.
             guard threeDown else { return false }
-            threeDown = false
             wasThreeDown = true
             naturalMiddleClickLastTime = CFAbsoluteTimeGetCurrent()
             event.type = .otherMouseDown

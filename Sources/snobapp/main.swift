@@ -227,6 +227,20 @@ if CommandLine.arguments.contains("--selftest") {
             print("  \(ok ? "✓" : "✗") \(name)")
         }
 
+        // Clics physiques enchaînés, 3 doigts toujours posés : les deux deviennent des clics du milieu.
+        do {
+            let t0 = CFAbsoluteTimeGetCurrent() + 2000
+            _ = MiddleClickEngine.shared.transition(fingerCount: 3, sum: p, last: z, settings: tapSettings, now: t0)
+            var allMiddle = true
+            for type in [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDown, .rightMouseUp] {
+                let e = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: .right)!
+                allMiddle = MiddleClickEngine.shared.rewriteClick(e, type: type) && allMiddle
+            }
+            _ = MiddleClickEngine.shared.transition(fingerCount: 0, sum: z, last: p, settings: tapSettings, now: t0 + 1)
+            if !allMiddle { failures += 1 }
+            print("  \(allMiddle ? "✓" : "✗") 2 clics à 3 doigts enchaînés → 2 clics du milieu")
+        }
+
         // Vitesse : un cran de 10 px à 2× → 20 px, à 0,5× → 5 px (accélération 100 %, sans inversion).
         for (speed, expected) in [(2.0, 20.0), (0.5, 5.0), (1.0, 10.0)] {
             var snap = Settings.shared.snapshot
