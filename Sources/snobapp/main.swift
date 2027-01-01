@@ -143,7 +143,7 @@ if CommandLine.arguments.contains("--selftest") {
         let n = CSMultitouchStart()
         print("MultitouchSupport: OK, \(n) appareil(s)")
         CSMultitouchStop()
-        print("Accessibilité accordée: \(AXIsProcessTrusted())")
+        print("Accessibilité accordée: \(Accessibility.isTrusted)")
         print("Souris externe détectée : \(PointingDevices.scan() ? "oui — la molette sera interceptée" : "non — la molette ne sera pas interceptée")")
         print("SMC (adaptateur): \(SMCBackend.detect()?.name ?? "aucune clé")")
         var steps = [Int32](repeating: 0, count: 16)
@@ -239,6 +239,32 @@ if CommandLine.arguments.contains("--selftest") {
             _ = MiddleClickEngine.shared.transition(fingerCount: 0, sum: z, last: p, settings: tapSettings, now: t0 + 1)
             if !allMiddle { failures += 1 }
             print("  \(allMiddle ? "✓" : "✗") 2 clics à 3 doigts enchaînés → 2 clics du milieu")
+        }
+
+        // v9.3 : le « up » suit son « down », et un clic physique ne déclenche pas en plus un tap.
+        do {
+            let engine = MiddleClickEngine.shared
+            func rewrite(_ type: CGEventType) -> Bool {
+                let e = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: .left)!
+                return engine.rewriteClick(e, type: type)
+            }
+            func check(_ name: String, _ ok: Bool) {
+                if !ok { failures += 1 }
+                print("  \(ok ? "✓" : "✗") \(name)")
+            }
+            let t0 = CFAbsoluteTimeGetCurrent()
+            _ = engine.transition(fingerCount: 3, sum: p, last: z, settings: tapSettings, now: t0)
+            let down = rewrite(.leftMouseDown)
+            engine.setFrontmostIgnored(true)
+            let up = rewrite(.leftMouseUp)
+            engine.setFrontmostIgnored(false)
+            check("app ignorée activée pendant le clic → bouton du milieu bien relâché", down && up)
+            check("clic physique bref à 3 doigts → pas de second clic",
+                  !engine.transition(fingerCount: 0, sum: z, last: p, settings: tapSettings, now: t0 + 0.28))
+            _ = engine.transition(fingerCount: 3, sum: p, last: z, settings: tapSettings, now: t0 + 1)
+            _ = rewrite(.leftMouseDown)          // « up » perdu
+            _ = engine.transition(fingerCount: 0, sum: z, last: p, settings: tapSettings, now: t0 + 2)
+            check("« up » perdu → le clic gauche suivant reste un clic gauche", !rewrite(.leftMouseDown) && !rewrite(.leftMouseUp))
         }
 
         // Blocage du clavier (v9.2) : touches et modificateurs bloqués, boutons de souris non.

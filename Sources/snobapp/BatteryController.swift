@@ -145,7 +145,8 @@ final class BatteryController {
 
         // 2. Consignes du daemon.
         var config = BatteryConfig()
-        config.enabled = s.batteryLimitEnabled
+        // Charge complète : sans limite native (macOS < 26.4), c'est le daemon qui bloquerait la charge.
+        config.enabled = s.batteryLimitEnabled && !s.fullChargeMode
         config.limit = s.batteryLimit
         config.nativeCap = cap
         config.dischargeRequest = s.dischargeMode ? Settings.shared.dischargeRequestID : 0
@@ -248,8 +249,10 @@ enum HelperInstaller {
         // v7.3 : on compare la version de la logique du service, et non plus le binaire entier
         // (qui change à chaque version de l'app même quand le service, lui, n'a pas changé).
         if let running = BatteryStatus.readJSON(from: HelperPaths.status)?.daemonBuild, !running.isEmpty {
+            // « À mettre à jour » n'est pas mis en cache : juste après l'installation, l'état lu peut
+            // encore être celui de l'ancien service.
             let v = running != BatteryDaemon.build
-            outdatedCache = v
+            if !v { outdatedCache = false }
             return v
         }
         let v = !FileManager.default.contentsEqual(atPath: exe, andPath: HelperPaths.binary)

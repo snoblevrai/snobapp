@@ -23,7 +23,7 @@
 
 1. Téléchargez `snobapp.zip` depuis les [Releases](../../releases), dézippez et placez `snobapp.app` dans `/Applications` (ou `~/Applications`).
 2. L'app n'est pas notariée : au premier lancement, clic droit › **Ouvrir** (ou `xattr -dr com.apple.quarantine snobapp.app`).
-3. Autorisez snobapp dans **Réglages Système › Confidentialité et sécurité › Accessibilité** (nécessaire pour le clic du milieu et la molette).
+3. Autorisez snobapp dans **Réglages Système › Confidentialité et sécurité › Accessibilité** (nécessaire pour le clic du milieu et la molette). Depuis macOS 27.3, cette rubrique s'appelle « System & App Protection Override » en anglais : ajoutez snobapp avec **+** et choisissez **toutes les apps** (un accès limité à certaines apps ne suffit pas).
 4. Au premier « Nouveau fichier », autorisez snobapp à contrôler le Finder (sélection et renommage du fichier créé).
 5. Pour une limite de charge sous 80 % ou le mode décharge : **Réglages › Batterie › Installer…** (mot de passe administrateur, une seule fois).
 

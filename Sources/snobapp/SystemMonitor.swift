@@ -74,11 +74,33 @@ final class SystemMonitor {
 
 /// Permission Accessibilité : demande puis surveille jusqu'à l'octroi et démarre le tap dès qu'elle est accordée.
 enum Accessibility {
-    static var isTrusted: Bool { AXIsProcessTrusted() }
+    /// macOS 27.3+ : l'accès peut être accordé app par app, et AXIsProcessTrusted() répond alors
+    /// « oui » alors que les taps globaux restent muets. On demande donc « toutes les apps ».
+    /// Constantes lues par dlsym : absentes des SDK et des systèmes antérieurs.
+    private static let allApps: [String: Any] = {
+        func constant(_ name: String) -> String? {
+            dlsym(UnsafeMutableRawPointer(bitPattern: -2), name)?   // RTLD_DEFAULT
+                .assumingMemoryBound(to: CFString.self).pointee as String?
+        }
+        guard let key = constant("kAXTrustedCheckOptionTargetBundleIdentifier"),
+              let all = constant("kAXTrustedCheckTargetAllApplications") else { return [:] }
+        return [key: all]
+    }()
+
+    static var isTrusted: Bool { AXIsProcessTrustedWithOptions(allApps as CFDictionary) }
 
     static func prompt() {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        var options = allApps
+        options[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String] = true
+        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+    }
+
+    /// macOS 27.3+ n'ajoute plus l'app à la liste tout seul : l'utilisateur doit passer par « + ».
+    static var requirement: String {
+        if #available(macOS 27.3, *) {
+            return "Accès requis : dans la page ouverte, bouton +, snobapp, puis toutes les apps"
+        }
+        return "Accès Accessibilité requis"
     }
 
     static func openSettings() {

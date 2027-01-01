@@ -8,7 +8,8 @@ enum KeyboardLock {
     private static var timer: Timer?
     private(set) static var until: Date?
 
-    static var isOn: Bool { until != nil }
+    /// Selon l'heure réelle : la minuterie, elle, ne compte pas le temps passé en veille.
+    static var isOn: Bool { until.map { $0 > Date() } ?? false }
 
     static func set(_ on: Bool) {
         timer?.invalidate(); timer = nil; until = nil
@@ -48,7 +49,7 @@ enum KeyboardLock {
                 if KeyboardLock.isOn, let tap = KeyboardLock.tap { CGEvent.tapEnable(tap: tap, enable: true) }
                 return Unmanaged.passUnretained(event)
             }
-            return KeyboardLock.shouldBlock(type: type, event: event) ? nil : Unmanaged.passUnretained(event)
+            return KeyboardLock.isOn && KeyboardLock.shouldBlock(type: type, event: event) ? nil : Unmanaged.passUnretained(event)
         }, userInfo: nil) else { return nil }
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, port, 0), .commonModes)
         CGEvent.tapEnable(tap: port, enable: false)

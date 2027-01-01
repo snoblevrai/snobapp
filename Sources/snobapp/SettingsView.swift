@@ -36,7 +36,7 @@ struct SettingsView: View {
             if !model.trusted {
                 Section {
                     HStack {
-                        Label("Accès Accessibilité requis", systemImage: "exclamationmark.triangle.fill")
+                        Label(Accessibility.requirement, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                         Spacer()
                         Button("Ouvrir les Réglages") { Accessibility.prompt(); Accessibility.openSettings() }
@@ -100,7 +100,7 @@ struct SettingsView: View {
             if !model.trusted {
                 Section {
                     HStack {
-                        Label("Accès Accessibilité requis", systemImage: "exclamationmark.triangle.fill")
+                        Label(Accessibility.requirement, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                         Spacer()
                         Button("Ouvrir les Réglages") { Accessibility.prompt(); Accessibility.openSettings() }
@@ -168,7 +168,7 @@ struct SettingsView: View {
             if !model.trusted {
                 Section {
                     HStack {
-                        Label("Accès Accessibilité requis", systemImage: "exclamationmark.triangle.fill")
+                        Label(Accessibility.requirement, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                         Spacer()
                         Button("Ouvrir les Réglages") { Accessibility.prompt(); Accessibility.openSettings() }
@@ -207,7 +207,7 @@ struct SettingsView: View {
             if !model.trusted {
                 Section {
                     HStack {
-                        Label("Accès Accessibilité requis", systemImage: "exclamationmark.triangle.fill")
+                        Label(Accessibility.requirement, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                         Spacer()
                         Button("Ouvrir les Réglages") { Accessibility.prompt(); Accessibility.openSettings() }
@@ -227,7 +227,7 @@ struct SettingsView: View {
             if !model.trusted {
                 Section {
                     HStack {
-                        Label("Accès Accessibilité requis", systemImage: "exclamationmark.triangle.fill")
+                        Label(Accessibility.requirement, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                         Spacer()
                         Button("Ouvrir les Réglages") { Accessibility.prompt(); Accessibility.openSettings() }

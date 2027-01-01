@@ -18,13 +18,14 @@ import IOKit.pwr_mgt
 ///   la batterie se vider sans surveillance ; au pire elle remonte au palier natif.
 final class BatteryDaemon {
     static let shared = BatteryDaemon()
-    static let build = "6.0"
+    static let build = "6.1"
 
     private var backend: SMCBackend?
     // Inactif tant que l'app n'a pas écrit de configuration.
     private var config = BatteryConfig(enabled: false)
     private var status = BatteryStatus()
     private var adapterInhibited = false
+    private var sleeping = false
     private var rootPort: io_connect_t = 0
     private var notifier: io_object_t = 0
     private var powerPort: IONotificationPortRef?
@@ -60,6 +61,8 @@ final class BatteryDaemon {
         }
         registerSleepNotifications()
         watchConfig()
+        // Un service tué net a pu laisser l'adaptateur coupé, ce que `adapterInhibited` ignore.
+        releaseAdapter()
 
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in BatteryDaemon.shared.scheduleEvaluate() }
         evaluate()
@@ -93,7 +96,9 @@ final class BatteryDaemon {
         let d = Self.decide(config: config, percent: battery.percent, onAC: battery.onAC,
                             inhibited: adapterInhibited, dischargeFinished: status.dischargeFinished)
         status.dischargeFinished = d.dischargeFinished
-        let wantInhibit = d.inhibit
+        // Rebrancher l'adaptateur avant la veille déclenche lui-même une évaluation : sans
+        // `sleeping`, elle le recouperait juste avant que le Mac s'endorme.
+        let wantInhibit = d.inhibit && !sleeping
         setAdapterInhibited(wantInhibit)
         status.adapterInhibited = adapterInhibited
         writeStatusIfNeeded()
@@ -188,11 +193,13 @@ final class BatteryDaemon {
         switch type {
         case Self.systemWillSleep:
             // Pendant la veille, personne ne surveille : on rebranche l'adaptateur.
+            sleeping = true
             releaseAdapter()
             IOAllowPowerChange(rootPort, notificationID)
         case Self.canSystemSleep:
             IOAllowPowerChange(rootPort, notificationID)
         case Self.systemHasPoweredOn:
+            sleeping = false
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { BatteryDaemon.shared.scheduleEvaluate() }
         default:
             break
@@ -204,7 +211,9 @@ final class BatteryDaemon {
     private func watchConfig() {
         try? FileManager.default.createDirectory(atPath: HelperPaths.directory, withIntermediateDirectories: true)
         // Hors de l'index Spotlight : ces fichiers techniques n'ont rien à y faire.
-        FileManager.default.createFile(atPath: HelperPaths.directory + "/.metadata_never_index", contents: nil)
+        // O_EXCL : root n'écrit pas à travers un lien symbolique posé dans ce dossier utilisateur.
+        let marker = open(HelperPaths.directory + "/.metadata_never_index", O_WRONLY | O_CREAT | O_EXCL, 0o644)
+        if marker >= 0 { close(marker) }
         if !FileManager.default.fileExists(atPath: HelperPaths.config) { BatteryConfig(enabled: false).writeJSON(to: HelperPaths.config) }
         // L'écriture atomique remplace le fichier : on surveille le dossier.
         let fd = open(HelperPaths.directory, O_EVTONLY)

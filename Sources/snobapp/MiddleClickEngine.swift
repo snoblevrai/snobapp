@@ -41,7 +41,9 @@ final class MiddleClickEngine {
 
     /// Relance l'écoute (réveil, nouvel appareil, changement d'écran, changement de réglage).
     func restartDevices() {
-        lock.lock(); lastCount = 0; lock.unlock()
+        // Le filtre C repart de 0 doigt : sans cette remise à zéro, des doigts posés au moment de la
+        // relance resteraient « vus », et le clic suivant d'une souris deviendrait un clic du milieu.
+        lock.lock(); lastCount = 0; threeDown = false; touchStartTime = nil; lock.unlock()
         let n = CSMultitouchStart()
         NSLog("snobapp: \(n) appareil(s) multitouch à l'écoute")
     }
@@ -129,7 +131,7 @@ final class MiddleClickEngine {
         let distance = Swift.abs(pos1.x - pos2.x) + Swift.abs(pos1.y - pos2.y)
         guard distance < s.maxDistanceDelta else { return false }
         // Un vrai clic (physique) du milieu vient d'avoir lieu : ne pas en émettre un second.
-        if let natural = naturalMiddleClickLastTime, now - natural <= s.maxTimeDelta * 0.75 {
+        if let natural = naturalMiddleClickLastTime, natural >= start || now - natural <= s.maxTimeDelta * 0.75 {
             return false
         }
         return true
@@ -150,14 +152,15 @@ final class MiddleClickEngine {
     /// Renvoie true si l'évènement a été modifié.
     func rewriteClick(_ event: CGEvent, type: CGEventType) -> Bool {
         lock.lock(); defer { lock.unlock() }
-        guard !frontmostIgnored else { return false }
 
         switch type {
         case .leftMouseDown, .rightMouseDown:
             // threeDown n'est recalculé qu'aux changements du nombre de doigts : ne pas le remettre
             // à false ici, sinon un 2ᵉ clic les doigts toujours posés redevient un clic droit.
-            guard threeDown else { return false }
-            wasThreeDown = true
+            // Le « up » suit toujours le sort de son « down », même si l'app au premier plan change
+            // entre les deux ou si un « up » a été perdu : sinon un bouton reste enfoncé.
+            wasThreeDown = threeDown && !frontmostIgnored
+            guard wasThreeDown else { return false }
             naturalMiddleClickLastTime = CFAbsoluteTimeGetCurrent()
             event.type = .otherMouseDown
         case .leftMouseUp, .rightMouseUp:
